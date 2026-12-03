@@ -32,9 +32,20 @@ def load_settings() -> Settings:
             "Copy .env.example to .env and set SECRET_KEY."
         )
 
+    database_url = os.getenv("DATABASE_URL", "sqlite:///./typerise.db").strip()
+    if database_url.startswith(("postgres://", "postgresql://")):
+        database_url = database_url.replace("postgres://", "postgresql+psycopg://", 1)
+        database_url = database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+
+    if os.getenv("VERCEL") == "1" and database_url.startswith("sqlite"):
+        raise RuntimeError(
+            "DATABASE_URL must point to a persistent PostgreSQL database on Vercel. "
+            "SQLite files are not persistent in serverless deployments."
+        )
+
     return Settings(
         secret_key=secret_key,
-        database_url=os.getenv("DATABASE_URL", "sqlite:///./typerise.db").strip(),
+        database_url=database_url,
         admin_email=os.getenv("ADMIN_EMAIL", "").strip(),
         admin_password=os.getenv("ADMIN_PASSWORD", ""),
         admin_name=os.getenv("ADMIN_NAME", "TypeRise Admin").strip() or "TypeRise Admin",

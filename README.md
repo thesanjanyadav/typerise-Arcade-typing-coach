@@ -59,6 +59,24 @@
    ```
    Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in your browser.
 
+## Deploying to Vercel
+
+Vercel detects the FastAPI application in `app/main.py`; no custom build command or
+`vercel.json` is required. Before deploying, add these environment variables in
+**Project Settings → Environment Variables**:
+
+- `SECRET_KEY`: a long, random secret (do not use the example value).
+- `DATABASE_URL`: a persistent PostgreSQL connection URL from your database provider.
+  Vercel serverless filesystems are ephemeral, so the default SQLite database is not
+  suitable for deployment. Standard `postgres://` and `postgresql://` URLs are supported.
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD`: credentials for the admin account.
+- `COOKIE_SECURE`: set to `true` for the deployed HTTPS site.
+
+Apply the variables to the Production environment (and Preview if needed), then
+redeploy. If the deployment still returns a 500, check **Deployments → [deployment] →
+Functions → Logs** for the startup exception; missing `SECRET_KEY` or an invalid/
+non-persistent `DATABASE_URL` prevents the app from starting.
+
 ---
 
 ## Replacing the UPI QR Image
