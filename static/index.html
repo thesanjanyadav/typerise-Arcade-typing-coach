@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TypeRise — Arcade Typing Coach &amp; Pro Merch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-cyan"></div>
+    <div class="ambient-orb orb-violet"></div>
+  </div>
+
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Desktop Top Navbar -->
+  <header class="navbar" role="banner">
+    <div class="navbar-inner container">
+      <a href="/" class="brand" data-route="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M13 2L4 14H11L10 22L20 10H13L13 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="brand-name">Type<span class="gradient-text">Rise</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="/" class="nav-link active" data-route="/">Coach</a>
+        <a href="/history" class="nav-link" data-route="/history">History</a>
+        <a href="/store" class="nav-link" data-route="/store">Store</a>
+        <a href="/gopro" class="nav-link" data-route="/gopro">Go Pro</a>
+        <a href="/admin" class="nav-link hidden" id="nav-admin-link" data-route="/admin">Admin</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="coin-pill" id="nav-coin-pill" title="Your TypeRise coin balance">
+          <span class="coin-icon" aria-hidden="true">🪙</span>
+          <span id="nav-coin-count">0</span>
+        </div>
+
+        <span class="pro-pill hidden" id="nav-pro-pill">
+          <span aria-hidden="true">⚡</span>
+          <span id="nav-pro-days">PRO</span>
+        </span>
+
+        <button
+          type="button"
+          class="icon-btn"
+          id="theme-toggle-btn"
+          aria-label="Toggle light or dark theme"
+          title="Toggle theme"
+        >
+          <span id="theme-icon" aria-hidden="true">☀️</span>
+        </button>
+
+        <div id="auth-controls" class="auth-controls">
+          <button type="button" class="btn btn-ghost btn-sm" id="open-login-btn">Log in</button>
+          <button type="button" class="btn btn-primary btn-sm" id="open-signup-btn">Sign up</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main View Container -->
+  <main id="app-main" class="container main-content" role="main">
+    <!-- Typing Coach View -->
+    <section id="view-coach" class="page-view active" aria-labelledby="coach-heading">
+      <div class="hero-header">
+        <div>
+          <span class="eyebrow">PRECISION ARCADE COACH</span>
+          <h1 id="coach-heading" class="page-title">Train speed without breaking rhythm</h1>
+        </div>
+        <div class="passage-controls">
+          <button type="button" class="btn btn-secondary" id="restart-passage-btn">
+            <span aria-hidden="true">↺</span> Restart
+          </button>
+          <button type="button" class="btn btn-primary" id="new-passage-btn">
+            <span aria-hidden="true">🎲</span> New passage
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Stats Bar -->
+      <div class="stats-grid" aria-live="polite">
+        <div class="glass-card stat-card">
+          <span class="stat-label">Live WPM</span>
+          <span class="stat-value gradient-text" id="live-wpm">0</span>
+        </div>
+        <div class="glass-card stat-card">
+          <span class="stat-label">Accuracy</span>
+          <span class="stat-value" id="live-accuracy">100%</span>
+        </div>
+        <div class="glass-card stat-card">
+          <span class="stat-label">Streak</span>
+          <span class="stat-value" id="live-streak">0</span>
+        </div>
+        <div class="glass-card stat-card">
+          <span class="stat-label">Timer</span>
+          <span class="stat-value mono-num" id="live-timer">0.0s</span>
+        </div>
+      </div>
+
+      <!-- Typing Arena -->
+      <div class="glass-card arena-card" id="typing-arena" tabindex="0" aria-label="Typing passage area">
+        <div class="arena-topbar">
+          <div class="passage-meta">
+            <span class="category-badge" id="passage-category">Loading...</span>
+            <h2 class="passage-title" id="passage-title">Fetching passage...</h2>
+          </div>
+          <div class="next-key-chip" id="next-key-chip">
+            Next: <kbd id="next-key-label">—</kbd>
+          </div>
+        </div>
+
+        <input
+          type="text"
+          id="typing-hidden-input"
+          class="hidden-typing-input"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          aria-label="Type the displayed passage"
+        />
+
+        <div id="passage-skeleton" class="skeleton-block" aria-hidden="true">
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line short"></div>
+          <div class="skeleton-line"></div>
+        </div>
+
+        <div id="passage-display" class="passage-display hidden" aria-hidden="true"></div>
+
+        <div class="arena-footer">
+          <span class="arena-hint" id="arena-hint">Click here or start typing to begin the timer.</span>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="typing-progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Post-Attempt Result Card -->
+      <div id="result-card" class="glass-card result-card hidden" aria-live="polite">
+        <div class="result-header">
+          <div>
+            <span class="eyebrow">RUN COMPLETE</span>
+            <h2 class="section-title">Session Breakdown</h2>
+          </div>
+          <div id="coin-reward-banner" class="coin-reward-banner hidden">
+            <span class="coin-burst-icon" aria-hidden="true">🪙</span>
+            <span>+<strong id="earned-coins-value">0</strong> coins earned!</span>
+          </div>
+        </div>
+
+        <div class="result-metrics">
+          <div class="result-metric">
+            <span class="stat-label">Final WPM</span>
+            <strong class="result-num gradient-text" id="res-wpm">0</strong>
+          </div>
+          <div class="result-metric">
+            <span class="stat-label">Accuracy</span>
+            <strong class="result-num" id="res-accuracy">0%</strong>
+          </div>
+          <div class="result-metric">
+            <span class="stat-label">Longest Streak</span>
+            <strong class="result-num" id="res-streak">0</strong>
+          </div>
+          <div class="result-metric">
+            <span class="stat-label">Duration</span>
+            <strong class="result-num" id="res-duration">0s</strong>
+          </div>
+        </div>
+
+        <div id="res-mistakes-wrap" class="res-mistakes-wrap"></div>
+        <div id="res-cta-note" class="res-cta-note hidden"></div>
+
+        <div class="result-actions">
+          <button type="button" class="btn btn-secondary" id="res-retry-btn">Retry passage</button>
+          <button type="button" class="btn btn-primary" id="res-next-btn">Next random passage</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- History View -->
+    <section id="view-history" class="page-view hidden" aria-labelledby="history-heading">
+      <div class="hero-header">
+        <div>
+          <span class="eyebrow">PERFORMANCE TELEMETRY</span>
+          <h1 id="history-heading" class="page-title">Your Typing History</h1>
+        </div>
+      </div>
+
+      <div id="history-guest-state" class="glass-card empty-state hidden">
+        <div class="empty-emoji" aria-hidden="true">📈</div>
+        <h2>Track every keystroke over time</h2>
+        <p>Log in or create a free account to save your WPM progression and commonly mistyped letters.</p>
+        <div class="empty-actions">
+          <button type="button" class="btn btn-primary" data-auth-open="signup">Create free account</button>
+          <button type="button" class="btn btn-secondary" data-auth-open="login">Log in</button>
+        </div>
+      </div>
+
+      <div id="history-content" class="hidden">
+        <div class="stats-grid">
+          <div class="glass-card stat-card">
+            <span class="stat-label">Best WPM</span>
+            <span class="stat-value gradient-text" id="hist-best-wpm">0</span>
+          </div>
+          <div class="glass-card stat-card">
+            <span class="stat-label">Average WPM</span>
+            <span class="stat-value" id="hist-avg-wpm">0</span>
+          </div>
+          <div class="glass-card stat-card">
+            <span class="stat-label">Avg Accuracy</span>
+            <span class="stat-value" id="hist-avg-acc">0%</span>
+          </div>
+          <div class="glass-card stat-card">
+            <span class="stat-label">Total Runs</span>
+            <span class="stat-value" id="hist-total-runs">0</span>
+          </div>
+        </div>
+
+        <div class="history-grid">
+          <div class="glass-card chart-card">
+            <div class="card-header">
+              <h2 class="section-title">WPM Progression</h2>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="wpm-chart"></canvas>
+            </div>
+          </div>
+
+          <div class="glass-card mistakes-card">
+            <div class="card-header">
+              <h2 class="section-title">Commonly Mistyped Letters</h2>
+              <span class="muted-text">Top 5 across all runs</span>
+            </div>
+            <div id="top-mistakes-list" class="top-mistakes-list"></div>
+          </div>
+        </div>
+
+        <div class="glass-card table-card">
+          <div class="card-header">
+            <h2 class="section-title">Past Attempts</h2>
+          </div>
+          <div id="history-empty-runs" class="empty-state compact hidden">
+            <div class="empty-emoji" aria-hidden="true">⌨️</div>
+            <h3>No saved runs yet</h3>
+            <p>Complete your first passage in the Coach tab to populate your timeline.</p>
+          </div>
+          <div class="table-scroll" id="history-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Passage</th>
+                  <th>WPM</th>
+                  <th>Accuracy</th>
+                  <th>Streak</th>
+                  <th>Duration</th>
+                  <th>Coins</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="history-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Store View -->
+    <section id="view-store" class="page-view hidden" aria-labelledby="store-heading">
+      <div class="hero-header">
+        <div>
+          <span class="eyebrow">PRO REWARDS VAULT</span>
+          <h1 id="store-heading" class="page-title">TypeRise Merch Store</h1>
+        </div>
+        <div class="store-balance-pill">
+          <span aria-hidden="true">🪙</span>
+          <span>Available: <strong id="store-balance">0</strong> coins</span>
+        </div>
+      </div>
+
+      <div class="store-stage">
+        <div id="store-lock-overlay" class="store-lock-overlay hidden">
+          <div class="glass-card lock-modal-card">
+            <div class="lock-icon" aria-hidden="true">🔒</div>
+            <h2>Pro Exclusive Merch Store</h2>
+            <p>
+              Upgrade to TypeRise Pro to earn coins on 100% accuracy personal bests and redeem
+              official TypeRise gear.
+            </p>
+            <button type="button" class="btn btn-primary" id="unlock-pro-btn">
+              ⚡ Unlock Pro (₹100/mo)
+            </button>
+          </div>
+        </div>
+
+        <div id="store-products-grid" class="store-grid"></div>
+      </div>
+
+      <div id="orders-section" class="glass-card table-card hidden">
+        <div class="card-header">
+          <h2 class="section-title">My Orders</h2>
+        </div>
+        <div id="orders-empty" class="empty-state compact hidden">
+          <div class="empty-emoji" aria-hidden="true">📦</div>
+          <h3>No orders yet</h3>
+          <p>Hit 100% accuracy on faster runs to stack coins and claim your first item.</p>
+        </div>
+        <div id="orders-list" class="orders-grid"></div>
+      </div>
+    </section>
+
+    <!-- Go Pro View -->
+    <section id="view-gopro" class="page-view hidden" aria-labelledby="gopro-heading">
+      <div class="hero-header">
+        <div>
+          <span class="eyebrow">MEMBERSHIP UPGRADE</span>
+          <h1 id="gopro-heading" class="page-title">Go Pro with TypeRise</h1>
+        </div>
+      </div>
+
+      <div class="gopro-grid">
+        <div class="glass-card pro-pitch-card">
+          <div class="price-banner">
+            <span class="price-tag">₹<span id="pro-price-value">100</span></span>
+            <span class="price-period">/ month (30 days)</span>
+          </div>
+
+          <div id="pro-active-status" class="pro-status-box hidden">
+            <span class="status-badge status-approved">Pro Active</span>
+            <p id="pro-expiry-detail"></p>
+          </div>
+
+          <h2 class="section-title">What you unlock</h2>
+          <ul class="benefits-list">
+            <li><span aria-hidden="true">🪙</span> Earn coins every time you beat your previous WPM at 100% accuracy</li>
+            <li><span aria-hidden="true">🎁</span> Unlock full access to the TypeRise Merch Store</li>
+            <li><span aria-hidden="true">⚡</span> Pro badge &amp; remaining days indicator in your navbar</li>
+            <li><span aria-hidden="true">🚀</span> First 100% accuracy run grants an instant 10-coin bonus</li>
+          </ul>
+
+          <div class="qr-box">
+            <div class="qr-frame">
+              <img src="/static/qr.png" alt="UPI QR code to pay ₹100 for TypeRise Pro" class="qr-image" />
+            </div>
+            <p class="qr-instruction">
+              Scan the QR, pay ₹100, then submit your transaction ID here. Approval usually takes a few hours.
+            </p>
+          </div>
+        </div>
+
+        <div class="gopro-right-col">
+          <div class="glass-card form-card">
+            <h2 class="section-title">Submit UPI Payment Details</h2>
+            <p class="muted-text" id="payment-login-note">
+              Enter your UPI reference / UTR after scanning the QR code.
+            </p>
+
+            <form id="payment-form" class="stacked-form" novalidate>
+              <div class="form-field">
+                <label for="pay-txn-id">UPI Transaction ID / UTR *</label>
+                <input
+                  type="text"
+                  id="pay-txn-id"
+                  name="transaction_id"
+                  placeholder="e.g. 432198765432"
+                  required
+                  minlength="4"
+                />
+              </div>
+
+              <div class="form-field">
+                <label for="pay-payer-name">Payer's Name *</label>
+                <input
+                  type="text"
+                  id="pay-payer-name"
+                  name="payer_name"
+                  placeholder="Name shown in your UPI app"
+                  required
+                  minlength="2"
+                />
+              </div>
+
+              <div class="form-field">
+                <label for="pay-phone">Phone Number *</label>
+                <input
+                  type="tel"
+                  id="pay-phone"
+                  name="phone"
+                  placeholder="10-digit mobile number"
+                  required
+                  minlength="10"
+                />
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-full" id="submit-payment-btn">
+                Submit for Verification
+              </button>
+            </form>
+          </div>
+
+          <div class="glass-card table-card">
+            <div class="card-header">
+              <h2 class="section-title">Your Payment Status</h2>
+            </div>
+            <div id="my-payments-empty" class="empty-state compact">
+              <div class="empty-emoji" aria-hidden="true">🧾</div>
+              <h3>No payment submissions yet</h3>
+              <p>Submit your UPI transaction ID above to track approval status here.</p>
+            </div>
+            <div id="my-payments-list" class="payments-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Admin Panel View -->
+    <section id="view-admin" class="page-view hidden" aria-labelledby="admin-heading">
+      <div class="hero-header">
+        <div>
+          <span class="eyebrow">ADMIN CONSOLE</span>
+          <h1 id="admin-heading" class="page-title">UPI Payment Verification</h1>
+        </div>
+        <button type="button" class="btn btn-secondary" id="admin-refresh-btn">↻ Refresh</button>
+      </div>
+
+      <div class="glass-card table-card">
+        <div class="card-header">
+          <h2 class="section-title">Pending Payments</h2>
+          <span class="status-badge status-pending" id="admin-pending-count">0 pending</span>
+        </div>
+
+        <div id="admin-pending-empty" class="empty-state compact hidden">
+          <div class="empty-emoji" aria-hidden="true">✅</div>
+          <h3>All caught up</h3>
+          <p>There are no pending UPI payments waiting for review.</p>
+        </div>
+
+        <div class="table-scroll" id="admin-pending-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Payer &amp; Phone</th>
+                <th>Transaction ID</th>
+                <th>Amount</th>
+                <th>Submitted</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-pending-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="glass-card table-card">
+        <div class="card-header">
+          <h2 class="section-title">Payment Review History</h2>
+          <div class="filter-pills" role="group" aria-label="Filter payment history">
+            <button type="button" class="filter-pill active" data-admin-filter="all">All</button>
+            <button type="button" class="filter-pill" data-admin-filter="approved">Approved</button>
+            <button type="button" class="filter-pill" data-admin-filter="rejected">Rejected</button>
+          </div>
+        </div>
+
+        <div id="admin-history-empty" class="empty-state compact hidden">
+          <div class="empty-emoji" aria-hidden="true">🗂️</div>
+          <h3>No reviewed payments</h3>
+          <p>Approved and rejected submissions will appear here.</p>
+        </div>
+
+        <div class="table-scroll" id="admin-history-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Transaction ID</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Reason / Note</th>
+                <th>Reviewed</th>
+              </tr>
+            </thead>
+            <tbody id="admin-history-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+    <a href="/" class="mobile-nav-item active" data-route="/">
+      <span aria-hidden="true">⌨️</span>
+      <span>Coach</span>
+    </a>
+    <a href="/history" class="mobile-nav-item" data-route="/history">
+      <span aria-hidden="true">📈</span>
+      <span>History</span>
+    </a>
+    <a href="/store" class="mobile-nav-item" data-route="/store">
+      <span aria-hidden="true">🛍️</span>
+      <span>Store</span>
+    </a>
+    <a href="/gopro" class="mobile-nav-item" data-route="/gopro">
+      <span aria-hidden="true">⚡</span>
+      <span>Go Pro</span>
+    </a>
+    <a href="/admin" class="mobile-nav-item hidden" id="mobile-admin-link" data-route="/admin">
+      <span aria-hidden="true">🛡️</span>
+      <span>Admin</span>
+    </a>
+  </nav>
+
+  <!-- Auth Modal -->
+  <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="glass-card modal-card">
+      <button type="button" class="modal-close" id="close-auth-modal" aria-label="Close authentication modal">✕</button>
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="tab-login">Log in</button>
+        <button type="button" class="auth-tab" id="tab-signup">Sign up</button>
+      </div>
+
+      <h2 id="auth-modal-title" class="section-title">Welcome back to TypeRise</h2>
+
+      <form id="auth-form" class="stacked-form" novalidate>
+        <div class="form-field hidden" id="auth-name-field">
+          <label for="auth-name">Full Name</label>
+          <input type="text" id="auth-name" placeholder="Alex Rivera" minlength="2" />
+        </div>
+
+        <div class="form-field">
+          <label for="auth-email">Email</label>
+          <input type="email" id="auth-email" placeholder="you@example.com" required />
+        </div>
+
+        <div class="form-field">
+          <label for="auth-password">Password</label>
+          <input type="password" id="auth-password" placeholder="Minimum 6 characters" required minlength="6" />
+        </div>
+
+        <p class="form-error hidden" id="auth-error-msg" role="alert"></p>
+
+        <button type="submit" class="btn btn-primary btn-full" id="auth-submit-btn">Log in</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Confirm Modal -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="glass-card modal-card">
+      <button type="button" class="modal-close" id="close-confirm-modal" aria-label="Close confirmation dialog">✕</button>
+      <h2 id="confirm-modal-title" class="section-title">Confirm action</h2>
+      <p id="confirm-modal-body" class="muted-text"></p>
+      <div class="form-field hidden" id="confirm-reason-wrap">
+        <label for="confirm-reason-input">Rejection reason (optional)</label>
+        <input type="text" id="confirm-reason-input" placeholder="e.g. Transaction ID not found in bank statement" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="confirm-cancel-btn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirm-ok-btn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="/static/js/confetti.js" defer></script>
+  <script src="/static/js/api.js" defer></script>
+  <script src="/static/js/app.js" defer></script>
+</body>
+</html>
